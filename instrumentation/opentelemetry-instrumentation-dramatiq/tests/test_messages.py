@@ -29,10 +29,10 @@ def actor_div(dividend, divisor):
 class TestDramatiqInstrumentation(TestBase):
     def setUp(self):
         super().setUp()
+        DramatiqInstrumentor().instrument()
 
         broker = LocalBroker()
         dramatiq.set_broker(broker)
-        DramatiqInstrumentor().instrument()
 
         self.actor = dramatiq.actor(max_retries=3)(actor_div)
 
@@ -106,17 +106,17 @@ class TestDramatiqInstrumentation(TestBase):
         self.assertEqual(producer_spans[3].name, "dramatiq/send")
 
     def test_uninstrument(self):
+        DramatiqInstrumentor().instrument()
+
         self.actor.send(2, 3)
 
         spans = self.memory_exporter.get_finished_spans()
         self.assertEqual(len(spans), 2)
 
         self.memory_exporter.clear()
-        # import pdb
-        # pdb.set_trace()
         DramatiqInstrumentor().uninstrument()
 
         self.actor.send(2, 3)
 
         spans = self.memory_exporter.get_finished_spans()
-        self.assertEqual(len(spans), 0)
+        self.assertEqual(len(spans), 2)

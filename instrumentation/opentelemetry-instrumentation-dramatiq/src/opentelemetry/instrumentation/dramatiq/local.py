@@ -19,7 +19,6 @@ from typing import Any, Dict, Optional, Set
 from dramatiq.broker import Broker, MessageProxy
 from dramatiq.common import current_millis
 from dramatiq.message import Message
-from dramatiq.middleware import Prometheus, SkipMessage, default_middleware
 from dramatiq.results import Results
 from dramatiq.results.backend import Missing, ResultBackend
 
@@ -68,6 +67,7 @@ class LocalBroker(Broker):
     """
 
     def __init__(self, middleware=None):
+        from dramatiq.middleware import default_middleware, Prometheus
         middleware = [m() for m in default_middleware if m != Prometheus]
         super().__init__(middleware)
 
@@ -134,6 +134,7 @@ class LocalBroker(Broker):
           message(Message): The message to enqueue
           delay(int): ignored
         """
+        from dramatiq.middleware import SkipMessage
         actor = self.get_actor(message.actor_name)
         message_proxy = MessageProxy(message)
         try:

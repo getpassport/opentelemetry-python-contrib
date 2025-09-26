@@ -28,11 +28,10 @@ def actor_div(dividend, divisor):
 class TestDramatiqUninstrumentation(TestBase):
     def setUp(self):
         super().setUp()
+        DramatiqInstrumentor().instrument()
 
         broker = LocalBroker()
         dramatiq.set_broker(broker)
-
-        DramatiqInstrumentor().instrument()
 
         self.actor = dramatiq.actor(max_retries=3)(actor_div)
 
