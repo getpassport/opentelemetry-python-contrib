@@ -47,8 +47,8 @@ Run instrumented actor
 
 from typing import Collection
 
-from dramatiq import Middleware
-from dramatiq.broker import global_broker
+from dramatiq import middleware
+from dramatiq.broker import get_broker
 
 from opentelemetry import trace
 from opentelemetry.instrumentation.dramatiq import utils
@@ -67,7 +67,7 @@ _DRAMATIQ_MESSAGE_NAME_KEY = "dramatiq.actor_name"
 _DRAMATIQ_MESSAGE_RETRY_COUNT_KEY = "dramatiq.retry_count"
 
 
-class _InstrumentationMiddleware(Middleware):
+class _InstrumentationMiddleware(middleware.Middleware):
     def __init__(self, _tracer):
         self._tracer = _tracer
         self._span_registry = {}
@@ -176,6 +176,7 @@ class DramatiqInstrumentor(BaseInstrumentor):
         return _instruments
 
     def _instrument(self, **kwargs):
+        self._original_default_middleware = middleware.default_middleware.copy()
         tracer_provider = kwargs.get("tracer_provider")
 
         # pylint: disable=attribute-defined-outside-init
@@ -187,12 +188,7 @@ class DramatiqInstrumentor(BaseInstrumentor):
         )
         instrumentation_middleware = _InstrumentationMiddleware(self._tracer)
 
-        broker = global_broker
-        broker.add_middleware(instrumentation_middleware)
+        middleware.default_middleware.append(lambda: instrumentation_middleware)
 
     def _uninstrument(self, **kwargs):
-        broker = global_broker
-        for middleware in broker.middleware:
-            if isinstance(middleware, _InstrumentationMiddleware):
-                broker.middleware.remove(middleware)
-                break
+        middleware.default_middleware = self._original_default_middleware
